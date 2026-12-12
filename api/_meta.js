@@ -109,4 +109,14 @@ function auth(req, res) {
   return true;
 }
 
-module.exports = { G, g, getPages, ago, clock, MSG_FIELDS, mapMsg, profile, adInfo, auth };
+function buildSources(pages) {
+  const out = [];
+  for (const p of pages) {
+    out.push({ key: p.id + ":fb", p, ch: "fb", label: p.name, self: [p.id], q: "" });
+    const ig = p.instagram_business_account;
+    if (ig) out.push({ key: p.id + ":ig", p, ch: "ig", label: "@" + (ig.username || p.name), self: [ig.id, p.id], q: "&platform=instagram" });
+  }
+  return out;
+}
+
+module.exports = { buildSources, G, g, getPages, ago, clock, MSG_FIELDS, mapMsg, profile, adInfo, auth };
