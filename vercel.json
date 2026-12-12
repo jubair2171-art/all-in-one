@@ -1,1 +1,1 @@
-{"rewrites": [{"source": "/conversations", "destination": "/api/conversations"}, {"source": "/read", "destination": "/api/read"}, {"source": "/reply", "destination": "/api/reply"}, {"source": "/messages", "destination": "/api/messages"}]}
+{"rewrites": [{"source": "/conversations", "destination": "/api/conversations"}, {"source": "/read", "destination": "/api/read"}, {"source": "/reply", "destination": "/api/reply"}, {"source": "/messages", "destination": "/api/messages"}], "functions": {"api/*.js": {"maxDuration": 30}}}

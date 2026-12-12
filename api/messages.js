@@ -13,7 +13,7 @@ module.exports = async (req, res) => {
     const j = await g("/" + id + "?fields=" + encodeURIComponent("messages.limit(50)" + after + "{" + MSG_FIELDS + "}"), p.access_token);
     const ms = (j.messages && j.messages.data) || [];
     const nextTok = j.messages && j.messages.paging && j.messages.paging.next && j.messages.paging.cursors ? j.messages.paging.cursors.after : null;
-    res.status(200).json({ msgs: ms.slice().reverse().map(m => mapMsg(m, self)), next: nextTok });
+    res.status(200).json({ msgs: ms.slice().reverse().map(m => mapMsg(m, self)).flat(), next: nextTok });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }

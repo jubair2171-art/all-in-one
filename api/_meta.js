@@ -40,20 +40,39 @@ function clock(iso) {
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit", timeZone: tz }) + " " + t;
 }
 
-const MSG_FIELDS = "id,message,from,created_time,attachments{mime_type,image_data,video_data,file_url}";
+const MSG_FIELDS = "id,message,from,created_time,attachments.limit(50){mime_type,name,image_data,video_data,file_url}";
 
+// one Graph message -> list of bubbles (every attachment becomes its own item, then the text)
 function mapMsg(m, selfIds) {
-  const out = m.from && selfIds.includes(m.from.id);
-  const a = m.attachments && m.attachments.data && m.attachments.data[0];
-  let media;
-  if (a) {
+  const d = m.from && selfIds.includes(m.from.id) ? "out" : "in";
+  const at = clock(m.created_time);
+  const res = [];
+  const list = (m.attachments && m.attachments.data) || [];
+  for (const a of list) {
+    let media;
     if (a.image_data) media = { type: "image", url: a.image_data.url };
     else if (a.video_data) media = { type: "video", url: a.video_data.url };
     else if (a.file_url) media = { type: /video/.test(a.mime_type || "") ? "video" : "image", url: a.file_url };
+    if (media) res.push({ d, t: "", at, media });
   }
-  const o = { d: out ? "out" : "in", t: m.message || "", at: clock(m.created_time) };
-  if (media) o.media = media;
-  return o;
+  if (m.message) res.push({ d, t: m.message, at });
+  return res;
 }
 
-module.exports = { G, g, getPages, ago, clock, MSG_FIELDS, mapMsg };
+const profCache = new Map();
+async function profile(id, token) {
+  const hit = profCache.get(id);
+  if (hit && Date.now() - hit.t < 3600000) return hit.v;
+  let v = {};
+  for (const f of ["name,profile_pic", "name,username,profile_pic", "name"]) {
+    try {
+      const r = await fetch(G + "/" + id + "?fields=" + f + "&access_token=" + token);
+      const j = await r.json();
+      if (!j.error) { v = { name: j.name || j.username || "", pic: j.profile_pic || "" }; break; }
+    } catch (e) {}
+  }
+  profCache.set(id, { t: Date.now(), v });
+  return v;
+}
+
+module.exports = { G, g, getPages, ago, clock, MSG_FIELDS, mapMsg, profile };

@@ -99,7 +99,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
   <div id="chat">
     <div class="chh">
       <button class="bk" id="back" aria-label="Back">&#8592;</button>
-      <div><div class="pgn" id="cp"></div><div style="font-size:11.5px;color:#6b7280;font-weight:600" id="cn"></div></div>
+      <div id="cav" style="flex:none"></div><div><div class="pgn" id="cp"></div><div style="font-size:11.5px;color:#6b7280;font-weight:600" id="cn"></div></div>
     </div>
     <div id="msgs"></div>
     <div class="as" id="as"></div>
@@ -121,6 +121,22 @@ var CH = {fb:"Facebook", ig:"Instagram", wa:"WhatsApp"};
 var QUICK = ["Yes, available. Which size?","Price coming soon","Delivery in 1-2 days","Thank you, order confirmed"];
 var data = [], cur = null, fCh = "all", fPg = "all", term = "", pending = [];
 var MAXF = 20;
+var PAL = ["#e11d48","#2563eb","#059669","#d97706","#7c3aed","#0891b2","#c026d3","#65a30d","#ea580c","#4f46e5","#0d9488","#be123c"];
+var pcol = {};
+try{pcol=JSON.parse(localStorage.getItem("aio_pc")||"{}")}catch(e){}
+function pageColor(n){
+  if(pcol[n])return pcol[n];
+  var used={};Object.keys(pcol).forEach(function(k){used[pcol[k]]=1});
+  var c=null;for(var i=0;i<PAL.length;i++){if(!used[PAL[i]]){c=PAL[i];break}}
+  if(!c)c=PAL[Object.keys(pcol).length%PAL.length];
+  pcol[n]=c;try{localStorage.setItem("aio_pc",JSON.stringify(pcol))}catch(e){}
+  return c;
+}
+function avatar(x,sz){
+  var c=pageColor(x.page);
+  var img=x.pic?'<img src="'+esc(x.pic)+'" referrerpolicy="no-referrer" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover">':"";
+  return '<div class="av '+x.ch+'" style="position:relative;overflow:hidden;box-shadow:0 0 0 2.5px '+c+';'+(sz?'width:'+sz+'px;height:'+sz+'px;':'')+'">'+esc(initials(x.name))+img+'</div>';
+}
 var $ = function(id){return document.getElementById(id)};
 
 function esc(s){var d=document.createElement("div");d.textContent=String(s==null?"":s);return d.innerHTML}
@@ -174,7 +190,7 @@ function drawChips(){
   var cs=[["all","All"],["fb","Facebook"],["ig","Instagram"],["wa","WhatsApp"],["unread","Unread ("+un+")"]];
   $("chCh").innerHTML=cs.map(function(c){return '<button class="c'+(fCh===c[0]?' on':'')+'" data-c="'+c[0]+'">'+c[1]+'</button>'}).join("");
   var pages=[];data.forEach(function(x){if(pages.indexOf(x.page)<0)pages.push(x.page)});
-  $("chPg").innerHTML='<button class="c p'+(fPg==="all"?' on':'')+'" data-p="all">All pages</button>'+pages.map(function(p){return '<button class="c p'+(fPg===p?' on':'')+'" data-p="'+esc(p)+'">'+esc(p)+'</button>'}).join("");
+  $("chPg").innerHTML='<button class="c p'+(fPg==="all"?' on':'')+'" data-p="all">All pages</button>'+pages.map(function(p){return '<button class="c p'+(fPg===p?' on':'')+'" data-p="'+esc(p)+'" style="color:'+(fPg===p?'#fff':pageColor(p))+';border-color:'+pageColor(p)+';'+(fPg===p?'background:'+pageColor(p)+';':'')+'">'+esc(p)+'</button>'}).join("");
   $("ub").textContent=un+" unread";
 }
 
@@ -186,7 +202,7 @@ function draw(){
   $("list").innerHTML=v.map(function(x){
     var l=x.msgs[x.msgs.length-1]||{t:"",d:"in"};
     var txt=l.t||(l.media?(l.media.type==="video"?"Video":"Photo"):"");
-    return '<div class="rw'+(x.unread?' un':'')+'" data-i="'+x.id+'"><div class="av '+x.ch+'">'+esc(initials(x.name))+'</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="pgn t-'+x.ch+'">'+esc(x.page)+'</span><span style="font-size:10.5px;color:#6b7280;flex:none">'+esc(x.time)+'</span></div><div class="pv"><b>'+esc(x.name)+'</b> · '+(l.d==="out"?"You: ":"")+esc(txt)+'</div></div>'+(x.unread?'<div class="dt"></div>':'')+'</div>';
+    return '<div class="rw'+(x.unread?' un':'')+'" data-i="'+x.id+'">'+avatar(x)+'<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="pgn" style="color:'+pageColor(x.page)+'">'+esc(x.page)+'</span><span style="font-size:10.5px;color:#6b7280;flex:none">'+esc(x.time)+'</span></div><div class="pv"><b>'+esc(x.name)+'</b> · '+(l.d==="out"?"You: ":"")+esc(txt)+'</div></div>'+(x.unread?'<div class="dt"></div>':'')+'</div>';
   }).join("")+mb;
 }
 
@@ -196,7 +212,8 @@ function openChat(id){
   cur=find(id);if(!cur)return;
   cur.unread=false;
   $("home").style.display="none";$("chat").style.display="flex";
-  $("cp").className="pgn t-"+cur.ch;$("cp").textContent=CH[cur.ch]+" · "+cur.page;
+  $("cp").className="pgn";$("cp").style.color=pageColor(cur.page);$("cp").textContent=CH[cur.ch]+" · "+cur.page;
+  $("cav").innerHTML=avatar(cur,34);
   $("cn").textContent=cur.name;
   $("as").textContent="Reply goes out as: "+cur.page;
   $("qr").innerHTML=QUICK.map(function(q,i){return '<button class="q" data-q="'+i+'">'+esc(q)+'</button>'}).join("");

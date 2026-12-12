@@ -1,6 +1,6 @@
-const { g, getPages, ago, MSG_FIELDS, mapMsg } = require("./_meta");
+const { g, getPages, ago, MSG_FIELDS, mapMsg, profile } = require("./_meta");
 
-const FIELDS = "id,updated_time,unread_count,participants,messages.limit(1){" + MSG_FIELDS + "}";
+const FIELDS = "id,updated_time,unread_count,participants,messages.limit(2){" + MSG_FIELDS + "}";
 const PER = 20;
 
 module.exports = async (req, res) => {
@@ -23,12 +23,13 @@ module.exports = async (req, res) => {
       try {
         const j = await g("/" + s.p.id + "/conversations?fields=" + encodeURIComponent(FIELDS) + "&limit=" + PER + s.q + after, s.p.access_token);
         next[s.key] = j.paging && j.paging.next && j.paging.cursors ? j.paging.cursors.after : null;
-        return (j.data || []).map(c => {
+        return await Promise.all((j.data || []).map(async c => {
           const other = ((c.participants && c.participants.data) || []).find(x => !s.self.includes(x.id)) || {};
-          const last = ((c.messages && c.messages.data) || []).map(m => mapMsg(m, s.self));
-          return { id: c.id, name: other.name || other.username || "Customer", ch: s.ch, page: s.label,
+          const last = ((c.messages && c.messages.data) || []).slice().reverse().map(m => mapMsg(m, s.self)).flat();
+          const pr = other.id ? await profile(other.id, s.p.access_token) : {};
+          return { id: c.id, name: pr.name || other.name || other.username || "Customer", pic: pr.pic || "", ch: s.ch, page: s.label,
             unread: (c.unread_count || 0) > 0, time: ago(c.updated_time), msgs: last, _u: c.updated_time };
-        });
+        }));
       } catch (e) { next[s.key] = null; return []; }
     });
     const items = (await Promise.all(jobs)).flat().sort((a, b) => new Date(b._u) - new Date(a._u));
