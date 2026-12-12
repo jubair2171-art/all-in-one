@@ -88,6 +88,10 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
 .qb{max-width:78%;margin:6px 4px 0;font-size:11.5px;color:#6b7280}.qb.out{align-self:flex-end}.qb.in{align-self:flex-start}
 .qb img,.qb video{max-width:120px;max-height:120px;border-radius:12px;display:block;opacity:.8;margin-top:3px}
 .qw{font-weight:700}.qt{background:#eef0f6;border-radius:10px;padding:5px 9px;margin-top:3px;color:#475569}
+#rbar{display:none;align-items:center;gap:8px;padding:6px 12px;background:#f5f3ff;border-top:1px solid #ede9fe;font-size:12px;color:#4c1d95}
+#rbar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}#rbar button{border:0;background:#ddd6fe;color:#4c1d95;width:24px;height:24px;border-radius:50%;font-size:12px}
+.b[data-r],.gt[data-r]{cursor:pointer}.b.sel{outline:2px solid #7c3aed}
+.rpl{margin-left:8px;color:#7c3aed;font-weight:700}
 </style>
 </head>
 <body>
@@ -114,7 +118,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
     <div id="adbar"></div><div id="msgs"></div>
     <div class="as" id="as"></div>
     <div class="qr" id="qr"></div>
-    <div id="pf"></div>
+    <div id="pf"></div><div id="rbar"><span id="rtx"></span><button id="rx" aria-label="Cancel reply">&#10005;</button></div>
     <div id="err"></div>
     <div class="rb">
       <input id="file" type="file" accept="image/*,video/*" multiple style="display:none">
@@ -132,6 +136,7 @@ var CH = {fb:"Facebook", ig:"Instagram", wa:"WhatsApp"};
 var QUICK = ["Yes, available. Which size?","Price coming soon","Delivery in 1-2 days","Thank you, order confirmed"];
 var data = [], cur = null, fCh = "all", fPg = "all", term = "", pending = [];
 var MAXF = 20;
+var replyTo = null;
 function getKey(){try{return localStorage.getItem("aio_key")||""}catch(e){return ""}}
 function api(path,opts,retried){
   opts=opts||{};opts.headers=opts.headers||{};
@@ -259,6 +264,7 @@ function openChat(id){
   $("cn").textContent=cur.name;
   $("as").textContent="Reply goes out as: "+cur.page;
   $("qr").innerHTML=QUICK.map(function(q,i){return '<button class="q" data-q="'+i+'">'+esc(q)+'</button>'}).join("");
+  replyTo=null;$("rbar").style.display="none";
   $("err").style.display="none";$("rep").value="";clearPending();
   renderMsgs();
   if(API_URL&&!cur.full&&$("demo").style.display==="none")loadHistory(cur,false);
@@ -289,7 +295,8 @@ function quoteTag(m){
 }
 function mediaTag(m){return m.type==="video"?'<video playsinline src="'+esc(m.url)+'"></video>':'<img alt="Photo" src="'+esc(m.url)+'">'}
 
-function renderMsgs(keepFrom){
+function renderMsgs(keepFrom,stay){
+  var st=stay?$("msgs").scrollTop:0;
   var h=cur.next?'<button id="older" class="morebtn">Load older messages</button>':"",k=0,ms=cur.msgs;
   while(k<ms.length){
     var m=ms[k];
@@ -297,14 +304,15 @@ function renderMsgs(keepFrom){
       var g=[];
       while(k<ms.length&&ms[k].media&&!ms[k].t&&ms[k].d===m.d){g.push(ms[k]);k++}
       var c=g.length>=3?3:g.length;
-      h+=quoteTag(m)+'<div class="grid c'+c+' '+m.d+'">'+g.map(function(x){return mediaTag(x.media)}).join("")+'</div><div class="gt '+m.d+'">'+esc(g[g.length-1].at||"")+'</div>';
+      var gm="";for(var z=0;z<g.length;z++){if(g[z].mid){gm=g[z].mid;break}}
+      h+=quoteTag(m)+'<div class="grid c'+c+' '+m.d+'">'+g.map(function(x){return mediaTag(x.media)}).join("")+'</div><div class="gt '+m.d+'"'+(gm?' data-r="'+gm+'"':'')+'>'+esc(g[g.length-1].at||"")+(gm?' <span class="rpl">&#8617; Reply</span>':'')+'</div>';
     }else{
-      h+=quoteTag(m)+'<div class="b '+m.d+(m.media?' has':'')+'">'+(m.media?mediaTag(m.media):"")+(m.t?esc(m.t):"")+'<div class="bt">'+esc(m.at||"")+'</div></div>';
+      h+=quoteTag(m)+'<div class="b '+m.d+(m.media?' has':'')+(replyTo&&replyTo.mid===m.mid?' sel':'')+'"'+(m.mid?' data-r="'+m.mid+'"':'')+'>'+(m.media?mediaTag(m.media):"")+(m.t?esc(m.t):"")+'<div class="bt">'+esc(m.at||"")+'</div></div>';
       k++;
     }
   }
   $("msgs").innerHTML=h;
-  if(keepFrom)$("msgs").scrollTop=$("msgs").scrollHeight-keepFrom;else $("msgs").scrollTop=$("msgs").scrollHeight;
+  if(stay)$("msgs").scrollTop=st;else if(keepFrom)$("msgs").scrollTop=$("msgs").scrollHeight-keepFrom;else $("msgs").scrollTop=$("msgs").scrollHeight;
 }
 
 function drawPending(){
@@ -334,12 +342,15 @@ function sendReply(){
   if(!t&&!pending.length){$("err").textContent="Type a message or add a photo first";$("err").style.display="block";return}
   $("err").style.display="none";
   var files=pending.map(function(p){return p.file});
+  var rq=replyTo?{d:replyTo.d,t:replyTo.t,media:replyTo.media}:null,rmid=replyTo?replyTo.mid:"";
   pending.forEach(function(p){cur.msgs.push({d:"out",t:"",at:now(),media:{type:p.type,url:p.url}})});
-  if(t)cur.msgs.push({d:"out",t:t,at:now()});
+  if(t){var nm={d:"out",t:t,at:now()};if(rq)nm.q=rq;cur.msgs.push(nm)}
+  else if(rq&&pending.length){cur.msgs[cur.msgs.length-pending.length].q=rq}
+  replyTo=null;$("rbar").style.display="none";
   pending=[];drawPending();$("file").value="";
   cur.time="now";$("rep").value="";renderMsgs();
   if(API_URL){
-    var fd=new FormData();fd.append("id",cur.id);fd.append("page",cur.page);fd.append("channel",cur.ch);fd.append("text",t);
+    var fd=new FormData();fd.append("id",cur.id);fd.append("page",cur.page);fd.append("channel",cur.ch);fd.append("text",t);if(rmid)fd.append("reply_to",rmid);
     files.forEach(function(f){fd.append("file",f)});
     api("/reply",{method:"POST",body:fd})
     .then(function(r){if(!r.ok)throw 0}).catch(function(){$("err").textContent="Could not send. Try again.";$("err").style.display="block"});
@@ -400,6 +411,22 @@ function loadAdBar(c){
 $("cav").addEventListener("click",openProfile);$("cn").addEventListener("click",openProfile);
 $("pmx").addEventListener("click",function(){$("pm").style.display="none"});
 $("pm").addEventListener("click",function(e){if(e.target.id==="pm")$("pm").style.display="none"});
+
+function msgByMid(mid){for(var i=0;i<cur.msgs.length;i++){if(cur.msgs[i].mid===mid)return cur.msgs[i]}return null}
+function setReply(mid){
+  var m=msgByMid(mid);if(!m)return;
+  replyTo={mid:mid,d:m.d,t:m.t||"",media:m.media||null};
+  $("rtx").textContent="Replying to: "+(m.t?m.t.slice(0,80):(m.media?(m.media.type==="video"?"Video":"Photo"):""));
+  $("rbar").style.display="flex";renderMsgs(0,true);$("rep").focus();
+}
+function clearReply(){replyTo=null;$("rbar").style.display="none";if(cur)renderMsgs(0,true)}
+$("rx").addEventListener("click",clearReply);
+$("msgs").addEventListener("click",function(e){
+  var t=e.target;if(t.tagName==="IMG"||t.tagName==="VIDEO")return;
+  var b=t.closest("[data-r]");if(!b)return;
+  var mid=b.getAttribute("data-r");
+  if(replyTo&&replyTo.mid===mid)clearReply();else setReply(mid);
+});
 $("lb").addEventListener("click",function(e){if(e.target.tagName==="VIDEO")return;$("lb").style.display="none";$("lb").innerHTML=""});
 load();
 </script>

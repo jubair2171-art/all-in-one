@@ -30,7 +30,7 @@ module.exports = async (req, res) => {
         const q = byMid[m.rt];
         m.q = { d: q.d, t: q.t || "", media: q.media || null };
       }
-      delete m.rt; delete m.mid;
+      delete m.rt;
     });
     res.status(200).json({ msgs, next: nextTok });
   } catch (e) {

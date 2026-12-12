@@ -26,22 +26,38 @@ module.exports = async (req, res) => {
     if (!to) throw new Error("Recipient not found");
     const recipient = JSON.stringify({ id: to.id });
 
-    // each file goes as its own message
+    const replyMid = f("reply_to");
+    let replyUsed = false;
+    // reply quote goes on the text if there is text, otherwise on the first file
+    const useReply = isText => {
+      if (!replyMid || replyUsed) return false;
+      if (isText || !text) { replyUsed = true; return true; }
+      return false;
+    };
     const list = [].concat(files.file || []);
     for (const fl of list) {
       const type = /^video/.test(fl.mimetype || "") ? "video" : "image";
-      const fd = new FormData();
-      fd.append("recipient", recipient);
-      fd.append("messaging_type", "RESPONSE");
-      fd.append("message", JSON.stringify({ attachment: { type, payload: { is_reusable: false } } }));
-      fd.append("filedata", new Blob([fs.readFileSync(fl.filepath)], { type: fl.mimetype }), fl.originalFilename || "file");
-      await send(p.access_token, { method: "POST", body: fd });
+      const build = withReply => {
+        const fd = new FormData();
+        fd.append("recipient", recipient);
+        fd.append("messaging_type", "RESPONSE");
+        fd.append("message", JSON.stringify({ attachment: { type, payload: { is_reusable: false } } }));
+        if (withReply) fd.append("reply_to", JSON.stringify({ mid: replyMid }));
+        fd.append("filedata", new Blob([fs.readFileSync(fl.filepath)], { type: fl.mimetype }), fl.originalFilename || "file");
+        return { method: "POST", body: fd };
+      };
+      const wr = useReply(false);
+      try { await send(p.access_token, build(wr)); }
+      catch (e) { if (wr) await send(p.access_token, build(false)); else throw e; }
     }
     if (text) {
-      await send(p.access_token, {
+      const payload = withReply => ({
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recipient: { id: to.id }, messaging_type: "RESPONSE", message: { text } })
+        body: JSON.stringify(Object.assign({ recipient: { id: to.id }, messaging_type: "RESPONSE", message: { text } }, withReply ? { reply_to: { mid: replyMid } } : {}))
       });
+      const wr = useReply(true);
+      try { await send(p.access_token, payload(wr)); }
+      catch (e) { if (wr) await send(p.access_token, payload(false)); else throw e; }
     }
     res.status(200).json({ ok: true });
   } catch (e) {
