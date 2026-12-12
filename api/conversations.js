@@ -1,45 +1,40 @@
-const { g, getPages, ago, clock } = require("./_meta");
+const { g, getPages, ago, MSG_FIELDS, mapMsg } = require("./_meta");
 
-const FIELDS = "id,updated_time,unread_count,participants,messages.limit(15){id,message,from,created_time,attachments{mime_type,image_data,video_data,file_url}}";
-
-function mapConv(c, pageName, ch, selfIds) {
-  const other = ((c.participants && c.participants.data) || []).find(p => !selfIds.includes(p.id)) || {};
-  const list = ((c.messages && c.messages.data) || []).slice().reverse().map(m => {
-    const out = m.from && selfIds.includes(m.from.id);
-    const a = m.attachments && m.attachments.data && m.attachments.data[0];
-    let media;
-    if (a) {
-      if (a.image_data) media = { type: "image", url: a.image_data.url };
-      else if (a.video_data) media = { type: "video", url: a.video_data.url };
-      else if (a.file_url) media = { type: /video/.test(a.mime_type || "") ? "video" : "image", url: a.file_url };
-    }
-    const o = { d: out ? "out" : "in", t: m.message || "", at: clock(m.created_time) };
-    if (media) o.media = media;
-    return o;
-  });
-  const last = list[list.length - 1];
-  return {
-    id: c.id, name: other.name || other.username || "Customer", ch, page: pageName,
-    unread: (c.unread_count || 0) > 0 || (ch === "ig" && last && last.d === "in" && false),
-    time: ago(c.updated_time), msgs: list, _u: c.updated_time
-  };
-}
+const FIELDS = "id,updated_time,unread_count,participants,messages.limit(1){" + MSG_FIELDS + "}";
+const PER = 20;
 
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   try {
+    let cursors = {};
+    try { cursors = JSON.parse(req.query.cursors || "{}"); } catch (e) {}
+    const first = !req.query.cursors;
     const pages = await getPages();
-    const jobs = [];
+    const sources = [];
     for (const p of pages) {
-      jobs.push(g("/" + p.id + "/conversations?fields=" + encodeURIComponent(FIELDS) + "&limit=20", p.access_token)
-        .then(j => (j.data || []).map(c => mapConv(c, p.name, "fb", [p.id]))).catch(() => []));
+      sources.push({ key: p.id + ":fb", p, ch: "fb", label: p.name, self: [p.id], q: "" });
       const ig = p.instagram_business_account;
-      if (ig) jobs.push(g("/" + p.id + "/conversations?platform=instagram&fields=" + encodeURIComponent(FIELDS) + "&limit=20", p.access_token)
-        .then(j => (j.data || []).map(c => mapConv(c, "@" + (ig.username || p.name), "ig", [ig.id, p.id]))).catch(() => []));
+      if (ig) sources.push({ key: p.id + ":ig", p, ch: "ig", label: "@" + (ig.username || p.name), self: [ig.id, p.id], q: "&platform=instagram" });
     }
-    const all = (await Promise.all(jobs)).flat().sort((a, b) => new Date(b._u) - new Date(a._u));
-    all.forEach(x => delete x._u);
-    res.status(200).json(all);
+    const next = {};
+    const jobs = sources.map(async s => {
+      if (!first && !cursors[s.key]) return [];            // this source has no more
+      const after = cursors[s.key] ? "&after=" + encodeURIComponent(cursors[s.key]) : "";
+      try {
+        const j = await g("/" + s.p.id + "/conversations?fields=" + encodeURIComponent(FIELDS) + "&limit=" + PER + s.q + after, s.p.access_token);
+        next[s.key] = j.paging && j.paging.next && j.paging.cursors ? j.paging.cursors.after : null;
+        return (j.data || []).map(c => {
+          const other = ((c.participants && c.participants.data) || []).find(x => !s.self.includes(x.id)) || {};
+          const last = ((c.messages && c.messages.data) || []).map(m => mapMsg(m, s.self));
+          return { id: c.id, name: other.name || other.username || "Customer", ch: s.ch, page: s.label,
+            unread: (c.unread_count || 0) > 0, time: ago(c.updated_time), msgs: last, _u: c.updated_time };
+        });
+      } catch (e) { next[s.key] = null; return []; }
+    });
+    const items = (await Promise.all(jobs)).flat().sort((a, b) => new Date(b._u) - new Date(a._u));
+    items.forEach(x => delete x._u);
+    const more = Object.values(next).some(Boolean);
+    res.status(200).json({ items, cursors: next, more });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }

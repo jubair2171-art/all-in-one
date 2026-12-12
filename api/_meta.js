@@ -33,7 +33,27 @@ function ago(iso) {
   return Math.floor(s / 86400) + "d";
 }
 function clock(iso) {
-  return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Qatar" });
+  const d = new Date(iso), tz = "Asia/Qatar";
+  const t = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: tz });
+  const day = x => x.toLocaleDateString("en-GB", { timeZone: tz });
+  if (day(d) === day(new Date())) return t;
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit", timeZone: tz }) + " " + t;
 }
 
-module.exports = { G, g, getPages, ago, clock };
+const MSG_FIELDS = "id,message,from,created_time,attachments{mime_type,image_data,video_data,file_url}";
+
+function mapMsg(m, selfIds) {
+  const out = m.from && selfIds.includes(m.from.id);
+  const a = m.attachments && m.attachments.data && m.attachments.data[0];
+  let media;
+  if (a) {
+    if (a.image_data) media = { type: "image", url: a.image_data.url };
+    else if (a.video_data) media = { type: "video", url: a.video_data.url };
+    else if (a.file_url) media = { type: /video/.test(a.mime_type || "") ? "video" : "image", url: a.file_url };
+  }
+  const o = { d: out ? "out" : "in", t: m.message || "", at: clock(m.created_time) };
+  if (media) o.media = media;
+  return o;
+}
+
+module.exports = { G, g, getPages, ago, clock, MSG_FIELDS, mapMsg };
