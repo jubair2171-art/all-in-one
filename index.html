@@ -115,7 +115,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
 </div>
 <div id="lb"></div>
 <script>
-var API_URL = "";
+var API_URL = location.origin;
 var CH = {fb:"Facebook", ig:"Instagram", wa:"WhatsApp"};
 var QUICK = ["Yes, available. Which size?","Price coming soon","Delivery in 1-2 days","Thank you, order confirmed"];
 var data = [], cur = null, fCh = "all", fPg = "all", term = "", pending = [];
@@ -141,8 +141,8 @@ function demoData(){
 
 function load(){
   if(!API_URL){data=demoData();$("demo").style.display="block";draw();return}
-  fetch(API_URL+"/conversations").then(function(r){return r.json()}).then(function(j){data=j;draw()}).catch(function(){
-    data=demoData();$("demo").style.display="block";$("demo").textContent="Server not reachable: showing demo data";draw()});
+  fetch(API_URL+"/conversations").then(function(r){return r.json()}).then(function(j){if(!Array.isArray(j))throw new Error(j&&j.error||"error");data=j;$("demo").style.display="none";draw()}).catch(function(e){
+    data=demoData();$("demo").style.display="block";$("demo").textContent="Could not load real messages ("+(e&&e.message?e.message.slice(0,80):"error")+"). Showing demo.";draw()});
 }
 
 function visible(){
