@@ -1,6 +1,6 @@
 const formidable = require("formidable");
 const fs = require("fs");
-const { G, getPages } = require("./_meta");
+const { G, getPages, auth } = require("./_meta");
 
 async function send(token, body) {
   const r = await fetch(G + "/me/messages?access_token=" + token, body);
@@ -10,7 +10,7 @@ async function send(token, body) {
 }
 
 module.exports = async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
+  if (!auth(req, res)) return;
   try {
     const form = formidable({ multiples: true, maxFileSize: 50 * 1024 * 1024 });
     const [fields, files] = await form.parse(req);

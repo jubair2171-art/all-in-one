@@ -1,8 +1,8 @@
-const { g, getPages, MSG_FIELDS, mapMsg } = require("./_meta");
+const { G, g, getPages, MSG_FIELDS, mapMsg, auth } = require("./_meta");
 
-// Full history of one conversation, newest page first; pass ?after= to go further back
 module.exports = async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Cache-Control", "no-store");
+  if (!auth(req, res)) return;
   try {
     const id = req.query.id, name = String(req.query.page || "").replace(/^@/, "");
     const pages = await getPages();
@@ -11,9 +11,28 @@ module.exports = async (req, res) => {
     const self = [p.id, p.instagram_business_account && p.instagram_business_account.id].filter(Boolean);
     const after = req.query.after ? ".after(" + req.query.after + ")" : "";
     const j = await g("/" + id + "?fields=" + encodeURIComponent("messages.limit(50)" + after + "{" + MSG_FIELDS + "}"), p.access_token);
-    const ms = (j.messages && j.messages.data) || [];
+    const raw = (j.messages && j.messages.data) || [];
     const nextTok = j.messages && j.messages.paging && j.messages.paging.next && j.messages.paging.cursors ? j.messages.paging.cursors.after : null;
-    res.status(200).json({ msgs: ms.slice().reverse().map(m => mapMsg(m, self)).flat(), next: nextTok });
+    const msgs = raw.slice().reverse().map(m => mapMsg(m, self)).flat();
+
+    // resolve "replied to" quotes
+    const byMid = {};
+    msgs.forEach(m => { if (m.mid) byMid[m.mid] = m; });
+    const need = [...new Set(msgs.filter(m => m.rt && !byMid[m.rt]).map(m => m.rt))].slice(0, 12);
+    await Promise.all(need.map(async mid => {
+      try {
+        const r = await fetch(G + "/" + mid + "?fields=" + encodeURIComponent(MSG_FIELDS) + "&access_token=" + p.access_token).then(x => x.json());
+        if (!r.error) { const mm = mapMsg(r, self); if (mm.length) byMid[mid] = mm[0]; }
+      } catch (e) {}
+    }));
+    msgs.forEach(m => {
+      if (m.rt && byMid[m.rt]) {
+        const q = byMid[m.rt];
+        m.q = { d: q.d, t: q.t || "", media: q.media || null };
+      }
+      delete m.rt; delete m.mid;
+    });
+    res.status(200).json({ msgs, next: nextTok });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }

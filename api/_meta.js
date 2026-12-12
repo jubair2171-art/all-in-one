@@ -40,7 +40,7 @@ function clock(iso) {
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit", timeZone: tz }) + " " + t;
 }
 
-const MSG_FIELDS = "id,message,from,created_time,attachments.limit(50){mime_type,name,image_data,video_data,file_url}";
+const MSG_FIELDS = "id,message,from,created_time,reply_to,attachments.limit(50){mime_type,name,image_data,video_data,file_url}";
 
 // one Graph message -> list of bubbles (every attachment becomes its own item, then the text)
 function mapMsg(m, selfIds) {
@@ -56,23 +56,57 @@ function mapMsg(m, selfIds) {
     if (media) res.push({ d, t: "", at, media });
   }
   if (m.message) res.push({ d, t: m.message, at });
+  if (res.length) { res[0].mid = m.id; if (m.reply_to && m.reply_to.mid) res[0].rt = m.reply_to.mid; }
   return res;
 }
 
 const profCache = new Map();
+const SETS = ["first_name,last_name,profile_pic,locale,timezone,gender,last_ad_referral", "first_name,last_name,profile_pic,locale,timezone,gender", "first_name,last_name,profile_pic", "name,profile_pic", "name"];
+let goodSet = 0;
 async function profile(id, token) {
   const hit = profCache.get(id);
   if (hit && Date.now() - hit.t < 3600000) return hit.v;
   let v = {};
-  for (const f of ["name,profile_pic", "name,username,profile_pic", "name"]) {
+  for (let i = goodSet; i < SETS.length; i++) {
     try {
-      const r = await fetch(G + "/" + id + "?fields=" + f + "&access_token=" + token);
+      const r = await fetch(G + "/" + id + "?fields=" + SETS[i] + "&access_token=" + token);
       const j = await r.json();
-      if (!j.error) { v = { name: j.name || j.username || "", pic: j.profile_pic || "" }; break; }
+      if (!j.error) {
+        goodSet = i;
+        v = {
+          name: j.name || [j.first_name, j.last_name].filter(Boolean).join(" ") || j.username || "",
+          pic: j.profile_pic || "", gender: j.gender || "", locale: j.locale || "", tz: j.timezone,
+          ad: j.last_ad_referral || null
+        };
+        break;
+      }
     } catch (e) {}
   }
   profCache.set(id, { t: Date.now(), v });
   return v;
 }
 
-module.exports = { G, g, getPages, ago, clock, MSG_FIELDS, mapMsg, profile };
+const adCache = new Map();
+async function adInfo(adId) {
+  if (adCache.has(adId)) return adCache.get(adId);
+  let v = { id: adId };
+  try {
+    const tok = process.env.META_USER_TOKEN;
+    const r = await fetch(G + "/" + adId + "?fields=name,creative{thumbnail_url,image_url,title,body}&access_token=" + tok);
+    const j = await r.json();
+    if (!j.error) {
+      const c = j.creative || {};
+      v = { id: adId, name: j.name || c.title || "", img: c.image_url || c.thumbnail_url || "", text: c.body || "" };
+    }
+  } catch (e) {}
+  adCache.set(adId, v);
+  return v;
+}
+
+function auth(req, res) {
+  const k = process.env.APP_KEY;
+  if (k && req.headers["x-key"] !== k) { res.status(401).json({ error: "locked" }); return false; }
+  return true;
+}
+
+module.exports = { G, g, getPages, ago, clock, MSG_FIELDS, mapMsg, profile, adInfo, auth };
