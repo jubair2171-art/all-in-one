@@ -257,15 +257,13 @@ function load(manual){
     else{$("demo").style.display="block";$("demo").textContent="Could not refresh ("+(e&&e.message?e.message.slice(0,60):"error")+") · tap to retry";$("demo").onclick=function(){load(true)}}
   });
 }
+var quietBusy=false;
 function refreshQuiet(){
-  if(!API_URL||!srcs.length)return;
-  srcs.forEach(function(s){
-    fetchSrc(s,"").then(function(j){
-      if(j&&Array.isArray(j.items)&&!j.error){var before=data.length;merge(j.items);if(cursors[s.key]===undefined)cursors[s.key]=j.next||null;loadErr[s.label]="";draw();cacheSave()}
-      else loadErr[s.label]=(j&&j.error)||"error";
-    });
-  });
-  setTimeout(status,4000);
+  if(!API_URL||!srcs.length||quietBusy||demoMode)return;
+  quietBusy=true;
+  api("/latest").then(function(r){return r.json()}).then(function(j){
+    if(j&&Array.isArray(j.items)&&j.items.length){merge(j.items);draw();cacheSave()}
+  }).catch(function(){}).then(function(){quietBusy=false});
 }
 function loadMore(){
   if(!hasMore()||moreBusy)return;moreBusy=true;draw();
@@ -289,7 +287,8 @@ function pollChat(){
     c.full=true;renderMsgs(0,!near);
   }).catch(function(){});
 }
-setInterval(function(){if(document.hidden)return;refreshQuiet();pollChat()},25000);
+setInterval(function(){if(!document.hidden)refreshQuiet()},4000);
+setInterval(function(){if(!document.hidden)pollChat()},2500);
 document.addEventListener("visibilitychange",function(){if(!document.hidden){refreshQuiet();pollChat()}});
 
 function visible(){
