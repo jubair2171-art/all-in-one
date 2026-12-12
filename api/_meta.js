@@ -103,10 +103,31 @@ async function adInfo(adId) {
   return v;
 }
 
+const crypto = require("crypto");
+const b64 = s => Buffer.from(s).toString("base64url");
+function sign(email, days) {
+  const p = b64(JSON.stringify({ e: email, x: Date.now() + days * 864e5 }));
+  const s = crypto.createHmac("sha256", process.env.SESSION_SECRET || "").update(p).digest("base64url");
+  return p + "." + s;
+}
+function verifyTok(t) {
+  try {
+    const [p, s] = String(t || "").split(".");
+    const good = crypto.createHmac("sha256", process.env.SESSION_SECRET || "").update(p).digest("base64url");
+    if (!p || !s || s.length !== good.length || !crypto.timingSafeEqual(Buffer.from(s), Buffer.from(good))) return null;
+    const o = JSON.parse(Buffer.from(p, "base64url").toString());
+    return o.x > Date.now() ? o : null;
+  } catch (e) { return null; }
+}
+// Lock is ON when SESSION_SECRET is set (Gmail login). APP_KEY (old PIN) still works as a fallback.
 function auth(req, res) {
-  const k = process.env.APP_KEY;
-  if (k && req.headers["x-key"] !== k) { res.status(401).json({ error: "locked" }); return false; }
-  return true;
+  const secret = process.env.SESSION_SECRET, k = process.env.APP_KEY;
+  if (!secret && !k) return true;
+  const h = String(req.headers.authorization || "").replace(/^Bearer /, "");
+  if (secret && verifyTok(h)) return true;
+  if (k && req.headers["x-key"] === k) return true;
+  res.status(401).json({ error: "locked" });
+  return false;
 }
 
 function buildSources(pages) {
@@ -119,4 +140,4 @@ function buildSources(pages) {
   return out;
 }
 
-module.exports = { buildSources, G, g, getPages, ago, clock, MSG_FIELDS, mapMsg, profile, adInfo, auth };
+module.exports = { sign, buildSources, G, g, getPages, ago, clock, MSG_FIELDS, mapMsg, profile, adInfo, auth };

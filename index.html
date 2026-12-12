@@ -51,6 +51,11 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
 .bk{flex:none}
 #cav{flex:none;width:36px;height:36px;overflow:hidden;border-radius:50%}
 #cav>*{max-width:36px;max-height:36px}
+#gate{position:fixed;inset:0;z-index:200;background:linear-gradient(160deg,#eef2ff,#fdf2f8);display:none;align-items:center;justify-content:center;padding:20px}
+.gbox{width:100%;max-width:340px;background:#fff;border-radius:22px;padding:26px 20px;text-align:center;box-shadow:0 10px 40px rgba(79,70,229,.18)}
+.glogo{font-size:40px}.gt{font-size:22px;font-weight:900;color:#1e1b4b;margin:6px 0 4px}.gs{font-size:13.5px;color:#6b7280;font-weight:600;margin-bottom:16px;line-height:1.4}
+.gb{display:block;width:100%;border:none;border-radius:14px;padding:13px;font-size:15px;font-weight:800;margin-top:10px;cursor:pointer;background:#4f46e5;color:#fff}.gb.sec{background:#f3f4f6;color:#374151}
+.ge{color:#dc2626;font-size:13px;font-weight:700;margin-top:12px;min-height:16px}#gbtn{display:flex;justify-content:center}
 .bkt{width:auto!important;padding:0 12px!important;border-radius:16px;font-size:13px;font-weight:800;white-space:nowrap}
 #lbb{position:fixed;top:12px;left:12px;z-index:60;background:rgba(255,255,255,.92);border:none;border-radius:18px;padding:8px 14px;font-size:14px;font-weight:800;color:#1e1b4b;cursor:pointer;display:none}
 .bk{border:none;background:#f3f4f6;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:17px;color:#1e1b4b}
@@ -100,6 +105,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
 </style>
 </head>
 <body>
+<div id="gate"><div class="gbox"><div class="glogo">&#128274;</div><div class="gt" id="gt">All in One</div><div class="gs" id="gs"></div><div id="gbtn"></div><div id="gact"></div><div class="ge" id="ge"></div></div></div>
 <div id="app">
   <div id="home">
     <div class="hd">
@@ -146,11 +152,10 @@ function getKey(){try{return localStorage.getItem("aio_key")||""}catch(e){return
 function api(path,opts,retried){
   opts=opts||{};opts.headers=opts.headers||{};
   var k=getKey();if(k)opts.headers["x-key"]=k;
+  var t="";try{t=localStorage.getItem("aio_tok")||""}catch(e){}
+  if(t)opts.headers["Authorization"]="Bearer "+t;
   return fetch(API_URL+path,opts).then(function(r){
-    if(r.status===401&&!retried){
-      var p=prompt("Enter your PIN");
-      if(p){try{localStorage.setItem("aio_key",p)}catch(e){}return api(path,opts,true)}
-    }
+    if(r.status===401){showLogin()}
     return r;
   });
 }
@@ -516,7 +521,78 @@ $("msgs").addEventListener("click",function(e){
   if(replyTo&&replyTo.mid===mid)clearReply();else setReply(mid);
 });
 $("lb").addEventListener("click",function(e){if(e.target.tagName==="VIDEO")return;goBack()});
-load();
+var gateOpen=false,cfg=null,hiddenAt=0;
+function gate(on){gateOpen=on;$("gate").style.display=on?"flex":"none"}
+function gmsg(t,s,e){$("gt").textContent=t;$("gs").textContent=s||"";$("ge").textContent=e||"";$("gbtn").innerHTML="";$("gact").innerHTML=""}
+function b64u(buf){var s="";new Uint8Array(buf).forEach(function(c){s+=String.fromCharCode(c)});return btoa(s)}
+function ub64(s){var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+function hasBio(){try{return !!localStorage.getItem("aio_cred")}catch(e){return false}}
+function bioOk(){return !!(window.PublicKeyCredential&&navigator.credentials)}
+function rnd(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return a}
+function bioSetup(){
+  navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:"All in One",id:location.hostname},user:{id:rnd(16),name:"owner",displayName:"Owner"},
+    pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"discouraged"},timeout:60000}})
+  .then(function(c){try{localStorage.setItem("aio_cred",b64u(c.rawId))}catch(e){}enter()})
+  .catch(function(){$("ge").textContent="Fingerprint / face lock was not set up. You can skip."});
+}
+function bioUnlock(){
+  var id=localStorage.getItem("aio_cred");
+  navigator.credentials.get({publicKey:{challenge:rnd(32),rpId:location.hostname,allowCredentials:[{type:"public-key",id:ub64(id)}],userVerification:"required",timeout:60000}})
+  .then(function(){enter()}).catch(function(){$("ge").textContent="Not verified. Try again."});
+}
+function enter(){gate(false);if(!window.__started){window.__started=true;load()}else{refreshQuiet()}}
+function showLock(){
+  gate(true);gmsg("Locked","Use your fingerprint or face to open.");
+  $("gact").innerHTML='<button class="gb" id="gu">Unlock</button><button class="gb sec" id="go">Sign in with Gmail instead</button>';
+  $("gu").onclick=bioUnlock;$("go").onclick=function(){try{localStorage.removeItem("aio_tok")}catch(e){}showLogin()};
+  setTimeout(bioUnlock,250);
+}
+function offerBio(){
+  if(!bioOk()||hasBio()){enter();return}
+  gate(true);gmsg("Signed in","Turn on fingerprint / face lock so only you can open the app on this phone?");
+  $("gact").innerHTML='<button class="gb" id="gy">Turn on fingerprint / face lock</button><button class="gb sec" id="gn">Skip</button>';
+  $("gy").onclick=bioSetup;$("gn").onclick=enter;
+}
+function loadGsi(cb){
+  if(window.google&&google.accounts&&google.accounts.id)return cb();
+  var sc=document.createElement("script");sc.src="https://accounts.google.com/gsi/client";sc.async=true;sc.onload=cb;
+  sc.onerror=function(){$("ge").textContent="Could not load Google sign-in. Check internet."};document.head.appendChild(sc);
+}
+function showLogin(){
+  if(gateOpen&&$("gbtn").innerHTML)return;
+  gate(true);gmsg("All in One","Sign in with your Gmail to open your inbox.");
+  getCfg().then(function(c){
+    if(!c||!c.gid){$("ge").textContent="Login is not set up yet (missing Google Client ID).";return}
+    loadGsi(function(){
+      google.accounts.id.initialize({client_id:c.gid,callback:function(r){
+        $("ge").textContent="Checking...";
+        fetch("/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({credential:r.credential})})
+        .then(function(x){return x.json()}).then(function(j){
+          if(j.token){try{localStorage.setItem("aio_tok",j.token)}catch(e){}offerBio()}
+          else $("ge").textContent=j.error||"Sign-in failed";
+        }).catch(function(){$("ge").textContent="Network error. Try again."});
+      }});
+      google.accounts.id.renderButton($("gbtn"),{theme:"filled_blue",size:"large",text:"signin_with",shape:"pill"});
+    });
+  });
+}
+function getCfg(){
+  if(cfg)return Promise.resolve(cfg);
+  return fetch("/config").then(function(r){return r.json()}).then(function(c){cfg=c;return c}).catch(function(){return null});
+}
+function boot(){
+  getCfg().then(function(c){
+    var tok="";try{tok=localStorage.getItem("aio_tok")||""}catch(e){}
+    if(!c||!c.locked){enter();return}
+    if(!tok){showLogin();return}
+    if(hasBio()&&bioOk())showLock();else enter();
+  });
+}
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden){hiddenAt=Date.now();return}
+  if(cfg&&cfg.locked&&hasBio()&&bioOk()&&hiddenAt&&Date.now()-hiddenAt>30000&&!gateOpen)showLock();
+});
+boot();
 </script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}</script>
 </body>
