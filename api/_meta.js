@@ -5,7 +5,7 @@ async function g(path, token, opts) {
   const sep = path.includes("?") ? "&" : "?";
   const r = await fetch(G + path + (opts && opts.body ? "" : sep + "access_token=" + token), opts);
   const j = await r.json();
-  if (j.error) throw new Error(j.error.message);
+  if (j.error) throw new Error(j.error.message + " [code " + j.error.code + (j.error.error_subcode ? "/" + j.error.error_subcode : "") + "]");
   return j;
 }
 

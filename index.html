@@ -272,6 +272,7 @@ function refreshQuiet(){
   if(!API_URL||!srcs.length||quietBusy||demoMode)return;
   quietBusy=true;
   api("/latest").then(function(r){return r.json()}).then(function(j){
+    if(j&&j.error){pauseUntil=Date.now()+300000}
     if(j&&Array.isArray(j.items)&&j.items.length){merge(j.items);draw();cacheSave()}
   }).catch(function(){}).then(function(){quietBusy=false});
 }
@@ -297,8 +298,9 @@ function pollChat(){
     c.full=true;renderMsgs(0,!near);
   }).catch(function(){});
 }
-setInterval(function(){if(!document.hidden)refreshQuiet()},4000);
-setInterval(function(){if(!document.hidden)pollChat()},2500);
+var pauseUntil=0;
+setInterval(function(){if(!document.hidden&&Date.now()>pauseUntil)refreshQuiet()},30000);
+setInterval(function(){if(!document.hidden&&Date.now()>pauseUntil)pollChat()},8000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden){refreshQuiet();pollChat()}});
 
 function visible(){
