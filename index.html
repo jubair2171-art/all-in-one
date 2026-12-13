@@ -544,7 +544,7 @@ function enter(){gate(false);if(!window.__started){window.__started=true;load()}
 function showLock(){
   gate(true);gmsg("Locked","Use your fingerprint or face to open.");
   $("gact").innerHTML='<button class="gb" id="gu">Unlock</button><button class="gb sec" id="go">Sign in with Gmail instead</button>';
-  $("gu").onclick=bioUnlock;$("go").onclick=function(){try{localStorage.removeItem("aio_tok")}catch(e){}showLogin()};
+  $("gu").onclick=bioUnlock;$("go").onclick=function(){try{localStorage.removeItem("aio_tok");localStorage.removeItem("aio_key")}catch(e){}showLogin()};
   setTimeout(bioUnlock,250);
 }
 function offerBio(){
@@ -562,7 +562,19 @@ function showLogin(){
   if(gateOpen&&$("gbtn").innerHTML)return;
   gate(true);gmsg("All in One","Sign in with your Gmail to open your inbox.");
   getCfg().then(function(c){
-    if(!c||!c.gid){$("ge").textContent="Login is not set up yet (missing Google Client ID).";return}
+    if(c&&c.pass){
+      $("gact").innerHTML='<input id="gpw" type="password" placeholder="Password" autocomplete="current-password" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:14px;padding:13px;font-size:16px;margin-top:4px"><button class="gb" id="gpb">Unlock</button>';
+      var go=function(){
+        var pw=$("gpw").value;if(!pw)return;$("ge").textContent="Checking...";
+        try{localStorage.setItem("aio_key",pw)}catch(e){}
+        fetch("/sources",{headers:{"x-key":pw}}).then(function(r){
+          if(r.status===401){try{localStorage.removeItem("aio_key")}catch(e){}$("ge").textContent="Wrong password";return}
+          offerBio();
+        }).catch(function(){$("ge").textContent="Network error. Try again."});
+      };
+      $("gpb").onclick=go;$("gpw").addEventListener("keydown",function(e){if(e.key==="Enter")go()});
+    }
+    if(!c||!c.gid){if(!c||!c.pass)$("ge").textContent="Login is not set up yet.";return}
     loadGsi(function(){
       google.accounts.id.initialize({client_id:c.gid,callback:function(r){
         $("ge").textContent="Checking...";
@@ -582,7 +594,7 @@ function getCfg(){
 }
 function boot(){
   getCfg().then(function(c){
-    var tok="";try{tok=localStorage.getItem("aio_tok")||""}catch(e){}
+    var tok="";try{tok=localStorage.getItem("aio_tok")||localStorage.getItem("aio_key")||""}catch(e){}
     if(!c||!c.locked){enter();return}
     if(!tok){showLogin();return}
     if(hasBio()&&bioOk())showLock();else enter();

@@ -5,8 +5,9 @@ const { sign } = require("./_meta");
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const gid = process.env.GOOGLE_CLIENT_ID || "";
-  const locked = !!(process.env.SESSION_SECRET && gid);
-  if (req.method !== "POST") return res.status(200).json({ gid, locked, misconfigured: !!process.env.SESSION_SECRET !== !!gid });
+  const pass = !!process.env.APP_KEY;
+  const locked = !!(process.env.SESSION_SECRET && gid) || pass;
+  if (req.method !== "POST") return res.status(200).json({ gid: process.env.SESSION_SECRET ? gid : "", pass, locked });
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
     const r = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(body.credential || ""));
