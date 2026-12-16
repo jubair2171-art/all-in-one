@@ -21,6 +21,6 @@ module.exports = async (req, res) => {
     });
     res.status(200).json({ items, next });
   } catch (e) {
-    res.status(200).json({ items: [], next: null, error: e.message });
+    res.status(200).json({ items: [], next: null, error: e.message, limit: !!e.limit });
   }
 };

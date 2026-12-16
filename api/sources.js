@@ -8,6 +8,6 @@ module.exports = async (req, res) => {
     const src = buildSources(await getPages());
     res.status(200).json(src.map(s => ({ key: s.key, label: s.label, ch: s.ch })));
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(500).json({ error: e.message, limit: !!e.limit });
   }
 };

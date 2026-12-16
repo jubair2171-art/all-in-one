@@ -1,4 +1,5 @@
-const { G, g, getPages, MSG_FIELDS, mapMsg, auth } = require("./_meta");
+const { G, g, getPages, MSG_FIELDS, mapMsg, auth, isLimit, limitHit, checkPause } = require("./_meta");
+const quoteCache = new Map(); // replied-to messages never change, so ask Meta for each one only once
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -18,11 +19,15 @@ module.exports = async (req, res) => {
     // resolve "replied to" quotes
     const byMid = {};
     msgs.forEach(m => { if (m.mid) byMid[m.mid] = m; });
-    const need = [...new Set(msgs.filter(m => m.rt && !byMid[m.rt]).map(m => m.rt))].slice(0, 12);
-    await Promise.all(need.map(async mid => {
+    const need = [...new Set(msgs.filter(m => m.rt && !byMid[m.rt]).map(m => m.rt))];
+    need.forEach(mid => { if (quoteCache.has(mid)) byMid[mid] = quoteCache.get(mid); });
+    const ask = need.filter(mid => !byMid[mid]).slice(0, 6);
+    await Promise.all(ask.map(async mid => {
       try {
+        checkPause();
         const r = await fetch(G + "/" + mid + "?fields=" + encodeURIComponent(MSG_FIELDS) + "&access_token=" + p.access_token).then(x => x.json());
-        if (!r.error) { const mm = mapMsg(r, self); if (mm.length) byMid[mid] = mm[0]; }
+        if (r.error) { if (isLimit(r.error)) limitHit(r.error); return; }
+        const mm = mapMsg(r, self); if (mm.length) { byMid[mid] = mm[0]; quoteCache.set(mid, mm[0]); }
       } catch (e) {}
     }));
     msgs.forEach(m => {
@@ -34,6 +39,6 @@ module.exports = async (req, res) => {
     });
     res.status(200).json({ msgs, next: nextTok });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(e.limit ? 429 : 500).json({ error: e.message, limit: !!e.limit });
   }
 };

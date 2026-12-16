@@ -209,7 +209,7 @@ function markSeen(x){if(x.ts){seen[x.id]=x.ts;try{localStorage.setItem("aio_seen
 function cacheSave(){try{localStorage.setItem("aio_list",JSON.stringify(data.slice(0,80).map(function(x){return {id:x.id,uid:x.uid,name:x.name,pic:x.pic,adid:x.adid,ch:x.ch,page:x.page,unread:x.unread,ts:x.ts,time:x.time,msgs:x.msgs.slice(-1).map(function(m){return {d:m.d,t:m.t,at:m.at,media:m.media?{type:m.media.type,url:""}:undefined}})}})))}catch(e){}}
 var avBusy={};
 function loadAvatars(){
-  var todo=data.filter(function(x){return x.uid&&!x.pic&&!avBusy[x.uid]}).slice(0,60);
+  var todo=data.filter(function(x){return x.uid&&!x.pic&&!avBusy[x.uid]}).slice(0,30);
   for(var i=0;i<todo.length;i+=15){(function(ch){
     ch.forEach(function(x){avBusy[x.uid]=1});
     var items=ch.map(function(x){return {id:x.uid,page:x.page}});
@@ -250,16 +250,16 @@ function load(manual){
   api("/sources").then(function(r){return r.json()}).then(function(list){
     if(!Array.isArray(list))throw new Error(list&&list.error||"error");
     srcs=list;loadErr={};
-    var pend=srcs.length;
+    var pend=srcs.length,limMsg="";
     if(!pend){status();return}
     srcs.forEach(function(s){
       fetchSrc(s,"").then(function(j){
         if(j&&Array.isArray(j.items)&&!j.error){
           merge(j.items);if(cursors[s.key]===undefined)cursors[s.key]=j.next||null;
           loadErr[s.label]="";
-        }else loadErr[s.label]=(j&&j.error)||"error";
+        }else{loadErr[s.label]=(j&&j.error)||"error";if(j&&j.limit)limMsg=j.error}
         draw();
-        if(--pend===0){cacheSave();loadAvatars();status()}
+        if(--pend===0){cacheSave();if(limMsg){limitPause(limMsg)}else{loadAvatars();status()}}
       });
     });
   }).catch(function(e){
@@ -272,7 +272,9 @@ function refreshQuiet(){
   if(!API_URL||!srcs.length||quietBusy||demoMode)return;
   quietBusy=true;
   api("/latest").then(function(r){return r.json()}).then(function(j){
-    if(j&&j.error){pauseUntil=Date.now()+300000}
+    if(j&&j.limit){limitPause(j.error)}
+    else if(j&&j.error){warn("Could not refresh: "+String(j.error).slice(0,120)+" · tap to retry")}
+    else if(warnOn){warnOn=false;status()}
     if(j&&Array.isArray(j.items)&&j.items.length){merge(j.items);draw();cacheSave()}
   }).catch(function(){}).then(function(){quietBusy=false});
 }
@@ -289,6 +291,7 @@ function pollChat(){
   if(!cur||$("chat").style.display==="none"||!API_URL||cur.busy || demoMode)return;
   var c=cur;
   api("/messages?id="+encodeURIComponent(c.id)+"&page="+encodeURIComponent(c.page)).then(function(r){return r.json()}).then(function(j){
+    if(j&&j.limit){limitPause(j.error);return}
     if(cur!==c||!j||!Array.isArray(j.msgs))return;
     var a=c.msgs[c.msgs.length-1],b=j.msgs[j.msgs.length-1];
     if(!b)return;
@@ -298,10 +301,19 @@ function pollChat(){
     c.full=true;renderMsgs(0,!near);
   }).catch(function(){});
 }
-var pauseUntil=0;
-setInterval(function(){if(!document.hidden&&Date.now()>pauseUntil)refreshQuiet()},30000);
-setInterval(function(){if(!document.hidden&&Date.now()>pauseUntil)pollChat()},8000);
-document.addEventListener("visibilitychange",function(){if(!document.hidden){refreshQuiet();pollChat()}});
+var pauseUntil=0,warnOn=false;
+// show a clear message at the top instead of silently showing an old list
+function warn(msg){var el=$("demo");warnOn=true;el.style.display="block";el.textContent=msg;el.onclick=function(){if(Date.now()>pauseUntil)load(true)}}
+// Meta said "too many calls": stop asking for 15 minutes so the limit can clear
+function limitPause(msg){
+  pauseUntil=Date.now()+15*60000;
+  var t=new Date(pauseUntil).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+  warn("Meta limit reached, new messages paused until "+t+". It will resume by itself. ("+String(msg||"").slice(0,80)+")");
+}
+var lastPoll=0;
+setInterval(function(){if(!document.hidden&&Date.now()>pauseUntil)refreshQuiet()},45000);
+setInterval(function(){if(!document.hidden&&Date.now()>pauseUntil)pollChat()},20000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()>pauseUntil&&Date.now()-lastPoll>20000){lastPoll=Date.now();refreshQuiet();pollChat()}});
 
 function visible(){
   return data.filter(function(x){

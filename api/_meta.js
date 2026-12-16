@@ -1,24 +1,49 @@
 const G = "https://graph.facebook.com/v21.0";
 let cache = null;
 
+// Meta call-limit protection: when Meta says "too many calls", stop asking for 15 minutes
+const LIMIT_CODES = [4, 17, 32, 613];
+const isLimit = e => !!e && (LIMIT_CODES.includes(e.code) || (e.code >= 80000 && e.code < 80100));
+let pausedUntil = 0, pausedMsg = "";
+function limitHit(e) {
+  pausedUntil = Date.now() + 15 * 60000;
+  pausedMsg = "Meta limit reached (" + e.message + " [code " + e.code + "]). Paused 15 min, it will resume by itself.";
+}
+function checkPause() {
+  if (Date.now() < pausedUntil) {
+    const err = new Error(pausedMsg + " Resumes in " + Math.ceil((pausedUntil - Date.now()) / 60000) + " min.");
+    err.limit = true;
+    throw err;
+  }
+}
+function metaErr(e) {
+  if (isLimit(e)) limitHit(e);
+  const err = new Error(e.message + " [code " + e.code + (e.error_subcode ? "/" + e.error_subcode : "") + "]");
+  err.limit = isLimit(e);
+  return err;
+}
+
 async function g(path, token, opts) {
+  checkPause();
   const sep = path.includes("?") ? "&" : "?";
   const r = await fetch(G + path + (opts && opts.body ? "" : sep + "access_token=" + token), opts);
   const j = await r.json();
-  if (j.error) throw new Error(j.error.message + " [code " + j.error.code + (j.error.error_subcode ? "/" + j.error.error_subcode : "") + "]");
+  if (j.error) throw metaErr(j.error);
   return j;
 }
 
 // All pages (and linked Instagram accounts) the token owner manages
 async function getPages() {
-  if (cache && Date.now() - cache.t < 600000) return cache.v;
+  if (cache && Date.now() - cache.t < 3600000) return cache.v;
+  if (cache && Date.now() < pausedUntil) return cache.v;
+  checkPause();
   const tok = process.env.META_USER_TOKEN;
   if (!tok) throw new Error("META_USER_TOKEN missing");
   let url = G + "/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&limit=100&access_token=" + tok;
   const out = [];
   while (url) {
     const j = await (await fetch(url)).json();
-    if (j.error) throw new Error(j.error.message);
+    if (j.error) throw metaErr(j.error);
     out.push(...(j.data || []));
     url = j.paging && j.paging.next ? j.paging.next : null;
   }
@@ -61,17 +86,18 @@ function mapMsg(m, selfIds) {
 }
 
 const profCache = new Map();
-const SETS = ["first_name,last_name,profile_pic,locale,timezone,gender,last_ad_referral", "first_name,last_name,profile_pic,locale,timezone,gender", "first_name,last_name,profile_pic", "name,profile_pic", "name"];
+const SETS = ["first_name,last_name,profile_pic,locale,timezone,gender,last_ad_referral", "name,profile_pic"];
 let goodSet = 0;
 async function profile(id, token) {
   const hit = profCache.get(id);
-  if (hit && Date.now() - hit.t < 3600000) return hit.v;
+  if (hit && Date.now() - hit.t < (hit.v.pic || hit.v.name ? 86400000 : 1800000)) return hit.v;
   let v = {};
-  for (let i = goodSet; i < SETS.length; i++) {
-    try {
-      const r = await fetch(G + "/" + id + "?fields=" + SETS[i] + "&access_token=" + token);
-      const j = await r.json();
-      if (!j.error) {
+  if (Date.now() >= pausedUntil) {
+    for (let i = goodSet; i < SETS.length; i++) {
+      try {
+        const r = await fetch(G + "/" + id + "?fields=" + SETS[i] + "&access_token=" + token);
+        const j = await r.json();
+        if (j.error) { if (isLimit(j.error)) { limitHit(j.error); break; } continue; }
         goodSet = i;
         v = {
           name: j.name || [j.first_name, j.last_name].filter(Boolean).join(" ") || j.username || "",
@@ -79,8 +105,8 @@ async function profile(id, token) {
           ad: j.last_ad_referral || null
         };
         break;
-      }
-    } catch (e) {}
+      } catch (e) {}
+    }
   }
   profCache.set(id, { t: Date.now(), v });
   return v;
@@ -90,10 +116,12 @@ const adCache = new Map();
 async function adInfo(adId) {
   if (adCache.has(adId)) return adCache.get(adId);
   let v = { id: adId };
+  if (Date.now() < pausedUntil) return v;
   try {
     const tok = process.env.META_USER_TOKEN;
     const r = await fetch(G + "/" + adId + "?fields=name,creative{thumbnail_url,image_url,title,body}&access_token=" + tok);
     const j = await r.json();
+    if (j.error && isLimit(j.error)) { limitHit(j.error); return v; }
     if (!j.error) {
       const c = j.creative || {};
       v = { id: adId, name: j.name || c.title || "", img: c.image_url || c.thumbnail_url || "", text: c.body || "" };
@@ -140,4 +168,4 @@ function buildSources(pages) {
   return out;
 }
 
-module.exports = { sign, buildSources, G, g, getPages, ago, clock, MSG_FIELDS, mapMsg, profile, adInfo, auth };
+module.exports = { isLimit, limitHit, checkPause, sign, buildSources, G, g, getPages, ago, clock, MSG_FIELDS, mapMsg, profile, adInfo, auth };
