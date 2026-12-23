@@ -201,6 +201,24 @@ a,button{font-family:inherit}
 .team li b{color:var(--maroon)}
 .gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:420px;margin:0 auto}
 .gal div{aspect-ratio:1;border-radius:12px;display:grid;place-items:center;font-size:.68rem;color:#fff;text-align:center;padding:4px}
+.gal.soon{grid-template-columns:repeat(4,minmax(0,1fr))}
+.gal-h{max-width:420px;margin:18px auto 8px;display:flex;align-items:center;gap:8px;font-family:var(--display);color:var(--maroon);font-size:1.05rem}
+.gal-h::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,var(--gold),transparent)}
+.jgal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:420px;margin:0 auto}
+.jgal button{position:relative;padding:0;border:2px solid var(--gold);border-radius:14px;overflow:hidden;background:#efe3c8;cursor:pointer;aspect-ratio:3/4;box-shadow:0 8px 18px rgba(109,15,43,.14);transition:transform .2s}
+.jgal button:hover{transform:translateY(-2px)}
+.jgal img{display:block;width:100%;height:100%;object-fit:cover}
+.jgal button::after{content:"";position:absolute;inset:auto 0 0 0;height:5px;background:var(--maroon)}
+.jgal.closed button:nth-child(n+7){display:none}
+.more{display:block;margin:14px auto 0;border:2px solid var(--gold);background:var(--maroon);color:#fff;font-weight:700;font-size:.85rem;padding:10px 26px;border-radius:999px;cursor:pointer;box-shadow:0 6px 14px rgba(109,15,43,.25)}
+.more[hidden]{display:none}
+#lb{position:fixed;inset:0;z-index:60;background:rgba(35,10,20,.94);display:flex;align-items:center;justify-content:center;padding:54px 12px 64px}
+#lb[hidden]{display:none}
+#lb img{max-width:100%;max-height:100%;border-radius:14px;border:2px solid var(--gold);background:#efe3c8}
+#lb button{position:absolute;border:2px solid var(--gold);background:var(--maroon);color:#fff;border-radius:999px;width:44px;height:44px;font-size:1.3rem;line-height:1;cursor:pointer;display:grid;place-items:center}
+#lbX{top:10px;right:12px}#lbP{left:12px;bottom:12px}#lbN{right:12px;bottom:12px}
+#lbC{position:absolute;bottom:22px;left:0;right:0;text-align:center;color:var(--gold-l);font-size:.85rem;pointer-events:none}
+@media(min-width:760px){.jgal{grid-template-columns:repeat(4,minmax(0,1fr));max-width:860px}.gal-h,.gal.soon{max-width:860px}}
 .info{display:grid;gap:8px;margin:14px 0 0;max-width:420px}
 .info div{background:rgba(255,255,255,.1);border-radius:12px;padding:9px 12px;font-size:.8rem}
 .info b{display:block;color:var(--gold)}
@@ -297,12 +315,39 @@ footer{background:#2d0612;color:var(--gold-l);text-align:center;padding:18px 16p
 <section class="sec" id="gallery">
   <div class="wrap">
     <h2 data-i="h_gal">Our work</h2>
-    <p class="sub" data-i="p_gal">Photos of finished suits, thobes and jerseys will be shown here.</p>
-    <div class="gal">
-      <div style="background:#2b2f4a">Suit photo</div><div style="background:#0f6b6b">Thobe photo</div><div style="background:#6d0f2b">Jersey photo</div>
-      <div style="background:#c9a24b;color:#3a1a00">Team photo</div><div style="background:#1d3a8a">Jersey photo</div><div style="background:#4a0a1d">Suit photo</div>
+    <p class="sub" data-i="p_gal">Real jerseys we made for teams, clubs, schools and companies.</p>
+    <h3 class="gal-h" data-i="h_jgal">Jerseys we made</h3>
+    <div class="jgal closed" id="jgal">
+      <button type="button" data-n="1" aria-label="Jersey photo 1"><img src="img/jersey-01-s.webp" alt="Custom jersey made by Doha Uniform Zone, photo 1" width="400" height="533" loading="lazy" decoding="async"></button>
+      <button type="button" data-n="2" aria-label="Jersey photo 2"><img src="img/jersey-02-s.webp" alt="Custom jersey made by Doha Uniform Zone, photo 2" width="400" height="533" loading="lazy" decoding="async"></button>
+      <button type="button" data-n="3" aria-label="Jersey photo 3"><img src="img/jersey-03-s.webp" alt="Custom jersey made by Doha Uniform Zone, photo 3" width="400" height="533" loading="lazy" decoding="async"></button>
+      <button type="button" data-n="4" aria-label="Jersey photo 4"><img src="img/jersey-04-s.webp" alt="Custom jersey made by Doha Uniform Zone, photo 4" width="400" height="533" loading="lazy" decoding="async"></button>
+      <button type="button" data-n="5" aria-label="Jersey photo 5"><img src="img/jersey-05-s.webp" alt="Custom jersey made by Doha Uniform Zone, photo 5" width="400" height="533" loading="lazy" decoding="async"></button>
+      <button type="button" data-n="6" aria-label="Jersey photo 6"><img src="img/jersey-06-s.webp" alt="Custom jersey made by Doha Uniform Zone, photo 6" width="400" height="533" loading="lazy" decoding="async"></button>
+      <button type="button" data-n="7" aria-label="Jersey photo 7"><img src="img/jersey-07-s.webp" alt="Custom jersey made by Doha Uniform Zone, photo 7" width="400" height="533" loading="lazy" decoding="async"></button>
+      <button type="button" data-n="8" aria-label="Jersey photo 8"><img src="img/jersey-08-s.webp" alt="Custom jersey made by Doha Uniform Zone, photo 8" width="400" height="533" loading="lazy" decoding="async"></button>
+      <button type="button" data-n="9" aria-label="Jersey photo 9"><img src="img/jersey-09-s.webp" alt="Custom jersey made by Doha Uniform Zone, photo 9" width="400" height="533" loading="lazy" decoding="async"></button>
+      <button type="button" data-n="10" aria-label="Jersey photo 10"><img src="img/jersey-10-s.webp" alt="Custom jersey made by Doha Uniform Zone, photo 10" width="400" height="533" loading="lazy" decoding="async"></button>
+      <button type="button" data-n="11" aria-label="Jersey photo 11"><img src="img/jersey-11-s.webp" alt="Custom jersey made by Doha Uniform Zone, photo 11" width="400" height="533" loading="lazy" decoding="async"></button>
+      <button type="button" data-n="12" aria-label="Jersey photo 12"><img src="img/jersey-12-s.webp" alt="Custom jersey made by Doha Uniform Zone, photo 12" width="400" height="533" loading="lazy" decoding="async"></button>
+      <button type="button" data-n="13" aria-label="Jersey photo 13"><img src="img/jersey-13-s.webp" alt="Custom jersey made by Doha Uniform Zone, photo 13" width="400" height="533" loading="lazy" decoding="async"></button>
+      <button type="button" data-n="14" aria-label="Jersey photo 14"><img src="img/jersey-14-s.webp" alt="Custom jersey made by Doha Uniform Zone, photo 14" width="400" height="533" loading="lazy" decoding="async"></button>
+      <button type="button" data-n="15" aria-label="Jersey photo 15"><img src="img/jersey-15-s.webp" alt="Custom jersey made by Doha Uniform Zone, photo 15" width="400" height="533" loading="lazy" decoding="async"></button>
+      <button type="button" data-n="16" aria-label="Jersey photo 16"><img src="img/jersey-16-s.webp" alt="Custom jersey made by Doha Uniform Zone, photo 16" width="400" height="533" loading="lazy" decoding="async"></button>
     </div>
-    <p class="label" data-i="p_galn">Sample boxes. Your real photos will go here.</p>
+    <button type="button" class="more" id="moreBtn" data-i="cta_more">See all 16 jerseys</button>
+    <h3 class="gal-h" data-i="h_soon">Suits and thobes</h3>
+    <div class="gal soon">
+      <div style="background:#2b2f4a">Suit photo</div><div style="background:#0f6b6b">Thobe photo</div><div style="background:#4a0a1d">Suit photo</div><div style="background:#0f6b6b">Thobe photo</div>
+    </div>
+    <p class="label" data-i="p_galn">Suit and thobe photos will be added soon.</p>
+  </div>
+  <div id="lb" hidden role="dialog" aria-modal="true" aria-label="Jersey photo">
+    <img id="lbI" alt="">
+    <button type="button" id="lbX" aria-label="Close">&#10005;</button>
+    <button type="button" id="lbP" aria-label="Previous">&#8249;</button>
+    <button type="button" id="lbN" aria-label="Next">&#8250;</button>
+    <div id="lbC"></div>
   </div>
 </section>
 <section class="sec" id="why">
@@ -399,7 +444,7 @@ footer{background:#2d0612;color:var(--gold-l);text-align:center;padding:18px 16p
   d_blazer:'<b>طقم كامل أو بليزر فقط أو بنطلون فقط.</b><br>نفصّل لك ما تحتاجه على مقاسك للمكتب والمناسبات والأعراس.',d_thobe:'<b>أبيض وألوان الموسم.</b><br>القصّة التي يرتديها العملاء القطريون كل يوم.',d_jersey:'<b>أنت تختار كل التفاصيل.</b><br>الألوان والاسم والرقم للفرق والمدارس والشركات.',
   cta_details:'اطلب التفاصيل',cta_design:'صمّم قميصك الآن',h_how:'كيف تطلب',p_how:'أربع خطوات بسيطة عبر واتساب.',s1t:'اختر',s1d:'اختر القطعة أو صمّم قميصك.',s2t:'أرسل التفاصيل',s2d:'أرسل مقاساتك أو قائمة الفريق عبر واتساب.',s3t:'وافق',s3d:'نريك التصميم قبل أن نبدأ.',s4t:'استلم',s4d:'نصنع الطلب ونسلّمه لك في الدوحة.',
   h_team:'للفرق والمدارس والشركات',p_team:'تطلب لمجموعة؟ نجعلها سهلة.',l1:'<b>تصميم واحد</b> للفريق كله مع اسم ورقم لكل لاعب.',l2:'<b>أرسل قائمة</b> بالاسم والرقم والمقاس لكل شخص.',l3:'<b>طلب واحد</b> وتسليم واحد وفاتورة واحدة.',l4:'<b>معاينة أولاً.</b> توافق على التصميم قبل أن نبدأ.',cta_team:'اسأل عن طلبات الفرق',
-  h_gal:'أعمالنا',p_gal:'ستظهر هنا صور البدلات والأثواب والقمصان المنتهية.',p_galn:'صناديق تجريبية. ستوضع صورك الحقيقية هنا.',
+  h_gal:'أعمالنا',p_gal:'قمصان حقيقية صنعناها للفرق والأندية والمدارس والشركات.',h_jgal:'قمصان من صنعنا',cta_more:'عرض كل القمصان الـ16',h_soon:'البدلات والأثواب',p_galn:'ستُضاف صور البدلات والأثواب قريباً.',
   h_contact:'تواصل معنا',p_contact:'أرسل تصميمك أو اطلب التفاصيل عبر واتساب.',cta_wa:'راسلنا على واتساب',cta_wa2:'ابدأ عبر واتساب',i_phone:'واتساب واتصال',i_addr:'العنوان',i_addrv:'الدوحة، قطر. سيُضاف العنوان الكامل.',i_hours:'ساعات العمل',i_hoursv:'ستُضاف ساعات العمل.'};
   var els=[].slice.call(document.querySelectorAll('[data-i]')),en={};
   els.forEach(function(e){en[e.getAttribute('data-i')]=e.innerHTML});
@@ -413,6 +458,20 @@ footer{background:#2d0612;color:var(--gold-l);text-align:center;padding:18px 16p
     document.documentElement.lang=ar?'ar':'en';document.documentElement.dir=ar?'rtl':'ltr';
     document.body.classList.toggle('ar',ar);btn.textContent=ar?'English':'عربي';
   });
+})();
+(function(){
+  var g=document.getElementById('jgal'),more=document.getElementById('moreBtn'),lb=document.getElementById('lb'),im=document.getElementById('lbI'),cap=document.getElementById('lbC'),cur=1,N=16,last=null;
+  more.addEventListener('click',function(){g.classList.remove('closed');more.hidden=true});
+  function show(n){cur=(n+N-1)%N+1;im.src='img/jersey-'+(cur<10?'0':'')+cur+'.webp';im.alt='Custom jersey, photo '+cur;cap.textContent=cur+' / '+N}
+  function close(){lb.hidden=true;document.body.style.overflow='';im.removeAttribute('src');if(last)last.focus()}
+  [].forEach.call(g.querySelectorAll('button'),function(b){b.addEventListener('click',function(){last=b;show(+b.dataset.n);lb.hidden=false;document.body.style.overflow='hidden';document.getElementById('lbX').focus()})});
+  document.getElementById('lbX').addEventListener('click',close);
+  document.getElementById('lbP').addEventListener('click',function(){show(cur-1)});
+  document.getElementById('lbN').addEventListener('click',function(){show(cur+1)});
+  lb.addEventListener('click',function(e){if(e.target===lb)close()});
+  document.addEventListener('keydown',function(e){if(lb.hidden)return;if(e.key==='Escape')close();if(e.key==='ArrowLeft')show(cur-1);if(e.key==='ArrowRight')show(cur+1)});
+  var x0=null;lb.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
+  lb.addEventListener('touchend',function(e){if(x0===null)return;var d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>40)show(cur+(d<0?1:-1));x0=null});
 })();
 </script>
 </body>
