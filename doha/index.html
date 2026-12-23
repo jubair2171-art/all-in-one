@@ -213,7 +213,8 @@ a,button{font-family:inherit}
 .more{display:block;margin:14px auto 0;border:2px solid var(--gold);background:var(--maroon);color:#fff;font-weight:700;font-size:.85rem;padding:10px 26px;border-radius:999px;cursor:pointer;box-shadow:0 6px 14px rgba(109,15,43,.25)}
 .more[hidden]{display:none}
 .wtiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:440px;margin:6px auto 0}
-.wtile{min-height:132px;border:0;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;font-family:var(--display);font-size:1rem;cursor:pointer;box-shadow:0 8px 18px rgba(60,20,30,.16);transition:transform .2s,box-shadow .2s;padding:10px 4px}
+@media(min-width:760px){.wtiles{grid-template-columns:repeat(6,minmax(0,1fr));max-width:860px}}
+.wtile{min-height:122px;border:0;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;font-family:var(--display);font-size:1rem;cursor:pointer;box-shadow:0 8px 18px rgba(60,20,30,.16);transition:transform .2s,box-shadow .2s;padding:10px 4px}
 .wtile:hover{transform:translateY(-3px)}
 .wtile svg{width:52px;height:60px}
 .wtile small{font-family:var(--body);font-size:.66rem;background:rgba(255,255,255,.18);border-radius:999px;padding:2px 9px}
@@ -328,6 +329,9 @@ footer{background:#2d0612;color:var(--gold-l);text-align:center;padding:18px 16p
     <p class="sub" data-i="p_wtap">Tap a category to see the photos.</p>
     <div class="wtiles">
       <button type="button" class="wtile" data-p="wp-j" aria-expanded="false" aria-controls="wp-j" style="background:#6d0f2b"><svg viewBox="0 0 120 130" aria-hidden="true"><path d="M36 14l24 8 24-8 24 20-14 14-10-8v70H36V40l-10 8L12 34z" fill="#f1dfae"/><text x="60" y="74" text-anchor="middle" font-family="Marcellus,serif" font-size="28" fill="#6d0f2b">7</text></svg><span data-i="t_jersey">Jerseys</span><small data-i="w_count">16 photos</small></button>
+      <button type="button" class="wtile" data-p="wp-team" aria-expanded="false" aria-controls="wp-team" style="background:#b08a35"><svg viewBox="0 0 120 130" aria-hidden="true"><path d="M20 30l14-6 14 6 10-8v62H24V40l-6 4-8-8z" fill="#f1dfae"/><path d="M62 22l14-6 14 6 14-6 10 12-8 8-6-4v50H62z" fill="#fff"/><text x="38" y="66" text-anchor="middle" font-family="Marcellus,serif" font-size="20" fill="#6d0f2b">9</text><text x="88" y="60" text-anchor="middle" font-family="Marcellus,serif" font-size="20" fill="#6d0f2b">10</text><path d="M44 96h32v10H44zM52 106h16l4 14H48z" fill="#f1dfae"/></svg><span data-i="t_teams">Teams</span><small data-i="w_soon">Coming soon</small></button>
+      <button type="button" class="wtile" data-p="wp-sch" aria-expanded="false" aria-controls="wp-sch" style="background:#1d3a8a"><svg viewBox="0 0 120 130" aria-hidden="true"><path d="M60 14l50 22-50 22-50-22z" fill="#f1dfae"/><path d="M30 48v26c0 10 60 10 60 0V48L60 62z" fill="#fff"/><path d="M104 38v30" stroke="#f1dfae" stroke-width="4"/><circle cx="104" cy="72" r="5" fill="#f1dfae"/><path d="M36 92h48v26H36z" fill="#f1dfae"/><path d="M54 100h12v18H54z" fill="#1d3a8a"/></svg><span data-i="t_schools">Schools</span><small data-i="w_soon">Coming soon</small></button>
+      <button type="button" class="wtile" data-p="wp-co" aria-expanded="false" aria-controls="wp-co" style="background:#4a0a1d"><svg viewBox="0 0 120 130" aria-hidden="true"><path d="M44 30V20h32v10" fill="none" stroke="#f1dfae" stroke-width="6"/><rect x="16" y="30" width="88" height="64" rx="10" fill="#f1dfae"/><path d="M16 58h88" stroke="#4a0a1d" stroke-width="4"/><rect x="52" y="52" width="16" height="12" rx="3" fill="#fff"/></svg><span data-i="t_companies">Companies</span><small data-i="w_soon">Coming soon</small></button>
       <button type="button" class="wtile" data-p="wp-s" aria-expanded="false" aria-controls="wp-s" style="background:#2b2f4a"><svg viewBox="0 0 120 160" aria-hidden="true"><path d="M38 16l22 10 22-10 18 12 6 64H94l-4-42v42H30V50l-4 42H14l6-64z" fill="#ffffff"/><path d="M48 22l12 38 12-38-12 6z" fill="#2b2f4a"/><path d="M57 30h6l2 24-5 8-5-8z" fill="#c9a24b"/><circle cx="60" cy="78" r="2.6" fill="#2b2f4a"/><path d="M32 92h56l3 62H66l-6-46-6 46H29z" fill="#f1dfae"/><path d="M32 92h56v5H32z" fill="#c9a24b"/></svg><span data-i="t_suit">Suits</span><small data-i="w_soon">Coming soon</small></button>
       <button type="button" class="wtile" data-p="wp-t" aria-expanded="false" aria-controls="wp-t" style="background:#0f6b6b"><svg viewBox="0 0 120 130" aria-hidden="true"><path d="M44 8h32l8 10 6 100H30l6-100z" fill="#fff" stroke="#f1dfae" stroke-width="3"/><path d="M60 8v34" stroke="#0f6b6b" stroke-width="3"/></svg><span data-i="t_thobe">Thobes</span><small data-i="w_soon">Coming soon</small></button>
     </div>
@@ -351,6 +355,24 @@ footer{background:#2d0612;color:var(--gold-l);text-align:center;padding:18px 16p
       <button type="button" data-n="15" aria-label="Jersey photo 15"><img src="img/jersey-15-s.webp" alt="Custom jersey made by Doha Uniform Zone, photo 15" width="400" height="533" loading="lazy" decoding="async"></button>
       <button type="button" data-n="16" aria-label="Jersey photo 16"><img src="img/jersey-16-s.webp" alt="Custom jersey made by Doha Uniform Zone, photo 16" width="400" height="533" loading="lazy" decoding="async"></button>
     </div>
+    <button type="button" class="wclose" data-i="cta_close">Close</button>
+    </div>
+    <div class="wpanel" id="wp-team" hidden>
+    <h3 class="gal-h" data-i="h_teamp">Team kits</h3>
+    <div class="gal soon"><div style="background:#b08a35">Team photo</div><div style="background:#6d0f2b">Team photo</div><div style="background:#b08a35">Team photo</div><div style="background:#6d0f2b">Team photo</div></div>
+    <p class="label" data-i="p_galm">More photos will be added soon.</p>
+    <button type="button" class="wclose" data-i="cta_close">Close</button>
+    </div>
+    <div class="wpanel" id="wp-sch" hidden>
+    <h3 class="gal-h" data-i="h_schp">School uniforms</h3>
+    <div class="gal soon"><div style="background:#1d3a8a">School photo</div><div style="background:#0f6b6b">School photo</div><div style="background:#1d3a8a">School photo</div><div style="background:#0f6b6b">School photo</div></div>
+    <p class="label" data-i="p_galm">More photos will be added soon.</p>
+    <button type="button" class="wclose" data-i="cta_close">Close</button>
+    </div>
+    <div class="wpanel" id="wp-co" hidden>
+    <h3 class="gal-h" data-i="h_cop">Company uniforms</h3>
+    <div class="gal soon"><div style="background:#4a0a1d">Company photo</div><div style="background:#2b2f4a">Company photo</div><div style="background:#4a0a1d">Company photo</div><div style="background:#2b2f4a">Company photo</div></div>
+    <p class="label" data-i="p_galm">More photos will be added soon.</p>
     <button type="button" class="wclose" data-i="cta_close">Close</button>
     </div>
     <div class="wpanel" id="wp-s" hidden>
@@ -469,7 +491,7 @@ footer{background:#2d0612;color:var(--gold-l);text-align:center;padding:18px 16p
   cta_details:'اطلب التفاصيل',cta_design:'صمّم قميصك الآن',h_how:'كيف تطلب',p_how:'أربع خطوات بسيطة عبر واتساب.',s1t:'اختر',s1d:'اختر القطعة أو صمّم قميصك.',s2t:'أرسل التفاصيل',s2d:'أرسل مقاساتك أو قائمة الفريق عبر واتساب.',s3t:'وافق',s3d:'نريك التصميم قبل أن نبدأ.',s4t:'استلم',s4d:'نصنع الطلب ونسلّمه لك في الدوحة.',
   h_team:'للفرق والمدارس والشركات',p_team:'تطلب لمجموعة؟ نجعلها سهلة.',l1:'<b>تصميم واحد</b> للفريق كله مع اسم ورقم لكل لاعب.',l2:'<b>أرسل قائمة</b> بالاسم والرقم والمقاس لكل شخص.',l3:'<b>طلب واحد</b> وتسليم واحد وفاتورة واحدة.',l4:'<b>معاينة أولاً.</b> توافق على التصميم قبل أن نبدأ.',cta_team:'اسأل عن طلبات الفرق',
   h_gal:'أعمالنا',p_gal:'قمصان حقيقية صنعناها للفرق والأندية والمدارس والشركات.',h_jgal:'قمصان من صنعنا',cta_more:'عرض كل القمصان الـ16',h_soon:'البدلات والأثواب',p_galn:'ستُضاف صور البدلات والأثواب قريباً.',
-  h_contact:'تواصل معنا',p_contact:'أرسل تصميمك أو اطلب التفاصيل عبر واتساب.',cta_wa:'راسلنا على واتساب',cta_wa2:'ابدأ عبر واتساب',i_phone:'واتساب واتصال',i_addr:'العنوان',i_addrv:'سوق العسيري، شارع الأحمد، الدوحة، قطر',i_dir:'📍 الاتجاهات',i_hours:'ساعات العمل',p_wtap:'اضغط على القسم لعرض الصور.',t_suit:'البدلات',w_count:'١٦ صورة',w_soon:'قريباً',h_suitp:'البدلات',h_thobep:'الأثواب',cta_close:'إغلاق',i_hoursv:'مفتوح ٢٤ ساعة، كل يوم'};
+  h_contact:'تواصل معنا',p_contact:'أرسل تصميمك أو اطلب التفاصيل عبر واتساب.',cta_wa:'راسلنا على واتساب',cta_wa2:'ابدأ عبر واتساب',i_phone:'واتساب واتصال',i_addr:'العنوان',i_addrv:'سوق العسيري، شارع الأحمد، الدوحة، قطر',i_dir:'📍 الاتجاهات',i_hours:'ساعات العمل',p_wtap:'اضغط على القسم لعرض الصور.',t_suit:'البدلات',w_count:'١٦ صورة',w_soon:'قريباً',h_suitp:'البدلات',h_thobep:'الأثواب',cta_close:'إغلاق',t_teams:'الفرق',t_schools:'المدارس',t_companies:'الشركات',h_teamp:'أطقم الفرق',h_schp:'زي المدارس',h_cop:'زي الشركات',p_galm:'ستُضاف صور أخرى قريباً.',i_hoursv:'مفتوح ٢٤ ساعة، كل يوم'};
   var els=[].slice.call(document.querySelectorAll('[data-i]')),en={};
   els.forEach(function(e){en[e.getAttribute('data-i')]=e.innerHTML});
   var mb=document.getElementById('menuBtn'),mn=document.getElementById('menu');
